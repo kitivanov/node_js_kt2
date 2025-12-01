@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Chat</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: auto; }
+        #messages div { margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+<h2>WebSocket Chat</h2>
+
+<div id="messages"></div>
+
+<input id="text" placeholder="Сообщение..." />
+<button id="send">Отправить</button>
+
+<script>
+let ws = new WebSocket("ws://localhost:3000");
+let username = null;
+let color = null;
+
+ws.onopen = () => console.log("[OK] WebSocket открыт");
+
+ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+
+    if (data.type === "request_name") {
+        username = prompt("Введите имя:");
+        color = prompt("Введите цвет в HEX (#ff0000):", "#0000ff");
+
+        ws.send(JSON.stringify({
+            type: "set_name",
+            name: username,
+            color: color
+        }));
+        return;
+    }
+
+    const box = document.getElementById("messages");
+
+    if (data.type === "system") {
+        box.innerHTML += `<div><i>${data.text}</i></div>`;
+        return;
+    }
+
+    if (data.type === "message") {
+        box.innerHTML += `<div><b style="color:${data.color}">${data.name}:</b> ${data.text}</div>`;
+    }
+};
+
+document.getElementById("send").onclick = () => {
+    const txt = document.getElementById("text").value;
+    if (!txt) return;
+
+    ws.send(JSON.stringify({ type: "message", text: txt }));
+    document.getElementById("text").value = "";
+};
+
+document.getElementById("text").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+
+        const txt = document.getElementById("text").value;
+        if (!txt) return;
+
+        ws.send(JSON.stringify({ type: "message", text: txt }));
+        document.getElementById("text").value = "";
+    }
+});
+
+</script>
+
+</body>
+</html>
